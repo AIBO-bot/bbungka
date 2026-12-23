@@ -1,4 +1,4 @@
-const V='bbungka-5ddfd49de5',FILES=["./", "net.js", "mqtt.min.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
+const V='bbungka-aff544ef49',FILES=["./", "net.js", "mqtt.min.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-180.png"];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)))});
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x!=='bbungka-font').map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET')return;

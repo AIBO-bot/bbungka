@@ -1,8 +1,9 @@
 // 앱 버전에서만 쓰는 부분: 방 코드, 두 휴대폰 연결, 설치 안내.
 // 게임은 아티팩트 버전과 같은 저장소 인터페이스(doc.get/set/acquire/onSnapshot)를 씀.
-// 판 상태는 방 코드로 암호화해서 공개 MQTT 중계 서버 두 곳에 같이 올림. 한 곳이 멈춰도 이어짐.
+// 판 상태는 방 코드로 암호화해서 공개 MQTT 중계 서버 세 곳에 같이 올림. 한 곳이 멈춰도 이어짐.
 (()=>{
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+// keeps: 마지막 판을 서버가 보관해 주는 곳. EMQX는 보관하지 않아서(2026-12-23 확인) 전달에만 씀
+const BROKERS=[{u:'wss://broker.hivemq.com:8884/mqtt',keeps:true},{u:'wss://public.cloud.shiftr.io',keeps:true,username:'public',password:'public'},{u:'wss://broker.emqx.io:8084/mqtt'}];
 const AB='abcdefghjkmnpqrstuvwxyz23456789',LEN=10;
 const ls={get(k){try{return localStorage.getItem('bbungka.'+k)}catch{return null}},set(k,v){try{v===null?localStorage.removeItem('bbungka.'+k):localStorage.setItem('bbungka.'+k,v)}catch{}}};
 const norm=s=>{const c=String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');return c.length===LEN&&[...c].every(x=>AB.includes(x))?c:null};
@@ -31,29 +32,31 @@ async function open(code){
  const tell=()=>subs.forEach(f=>f(snap()));
  let ready;const isReady=new Promise(f=>ready=f);
  const put=(c,m)=>new Promise((ok,no)=>c.publish(topic,m,{qos:1,retain:true},e=>e?no(e):ok()));
- const clients=BROKERS.map(u=>{
-  const c=mqtt.connect(u,{clientId:'bk'+fresh()+fresh(),keepalive:20,reconnectPeriod:1500,connectTimeout:8000,clean:true,resubscribe:false,queueQoSZero:false});
+ let echo;const send=async x=>{const m=await seal(x);return Promise.any(clients.map(c=>put(c,m)))};
+ const clients=BROKERS.map(({u,keeps,...auth})=>{
+  const c=mqtt.connect(u,{...auth,clientId:'bk'+fresh()+fresh(),keepalive:20,reconnectPeriod:1500,connectTimeout:8000,clean:true,resubscribe:false,queueQoSZero:false});
   c.on('error',()=>{});
-  c.on('connect',()=>c.subscribe([topic,topic+'/lock'],{qos:1},async e=>{if(e)return;c.live=true;badge();
+  c.on('connect',()=>c.subscribe([topic,topic+'/lock'],{qos:1},async e=>{if(e)return;c.live=true;badge();seal({q:1}).then(m=>c.publish(topic+'/lock',m,{qos:1}));
    await sleep(900); // 남아 있던 판이 도착할 시간. 내 쪽이 더 새 판이면 다시 올려 둠
-   if(cur&&c.live&&(!c.seen||wins(cur,c.seen)))seal(cur).then(m=>put(c,m)).catch(()=>{});ready()}));
+   if(cur&&c.live&&(!c.seen||wins(cur,c.seen)))seal(cur).then(m=>put(c,m)).catch(()=>{});if(keeps||cur)ready()}));
   c.on('close',()=>{c.live=false;c.seen=null;badge()});
   c.on('message',async(t,m)=>{const o=await unseal(m);if(!o)return;
-   if(t!==topic){if(typeof o.h==='string')claims.push({h:o.h,at:Date.now()});return}
+   if(t!==topic){if(o.q&&cur){clearTimeout(echo);echo=setTimeout(()=>send(cur),150)} // 막 들어온 휴대폰에 내가 가진 판을 보내 줌
+    if(typeof o.h==='string')claims.push({h:o.h,at:Date.now()});return}
    if(!o.d||typeof o.d!=='object'||typeof o.w!=='string')return;
    if(!c.seen||wins(o,c.seen))c.seen=o;
    if(!cur||wins(o,cur)){const clash=mine&&cur&&cur.w===mine&&sq(o)===sq(cur);cur=o;ls.set(saveKey,JSON.stringify(cur));
     if(clash){ls.set('again','1');return location.reload()} // 둘이 정확히 동시에 썼을 때: 진 쪽이 이긴 판을 다시 불러옴
-    tell()}});
+    ready();tell()}});
   return c});
+ setTimeout(ready,9000); // 보관해 주는 서버가 모두 막혔을 때
  const badge=()=>{const off=!clients?.some?.(c=>c.live);document.documentElement.toggleAttribute('data-offline',off);clearTimeout(badge.t);$n('#net').hidden=true;if(off)badge.t=setTimeout(()=>$n('#net').hidden=false,2500)};
  let hid=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}if(Date.now()-hid>5000||!clients.some(c=>c.live))clients.forEach(c=>c.reconnect())});
  addEventListener('online',()=>clients.forEach(c=>c.live||c.reconnect()));
  return{topic,doc:{
   async get(){await isReady;return snap()},
   async set(d){
-   mine=fresh();cur={w:mine,d:JSON.parse(JSON.stringify(d))};ls.set(saveKey,JSON.stringify(cur));const m=await seal(cur);
-   const sent=Promise.any(clients.map(c=>put(c,m)));sent.catch(()=>{});
+   mine=fresh();cur={w:mine,d:JSON.parse(JSON.stringify(d))};ls.set(saveKey,JSON.stringify(cur));const sent=send(cur);sent.catch(()=>{});
    if(await Promise.race([sent.then(()=>true,()=>false),sleep(25000)])!==true)throw{code:'unavailable'}},
   async acquire({holder}){
    await isReady;const t0=Date.now(),old=claims.some(x=>x.h!==holder&&t0-x.at<1500);if(old)return{acquired:false};
