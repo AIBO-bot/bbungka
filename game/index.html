@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>뻥카 한 판</title>
+<meta name="claude:search" content="뻥카 한 판: a Korean one-on-one bluffing card game for a phone, played against a bear, fox or cat, or by two people on their own phones at one shared table. Match colour or number, slip cards face down and lie about them, call the other side's bluffs, and empty your hand first. Drawn as a persimmon-striped night street-food tent with a round teal table. Similar to one-card, UNO or a liar's card game, with jokers and colour-change cards.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--r:#e23b3b;--y:#ffc928;--b:#2f7de0;--g:#23a55e;--tent:#e9552f;--cream:#fff0d2;--ground:#35121f;--cloth:#0e5254;--ink:#2a0f18}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--cream);font:16px/1.45 "Noto Sans KR",system-ui,sans-serif;overflow:hidden;word-break:keep-all;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2,.j{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.1}
+[hidden]{display:none!important}
+#tent{position:fixed;inset:0 0 auto;height:44%;background:repeating-linear-gradient(90deg,#e9552f 0 44px,#f8dfb3 44px 88px);background-position:50% 0}
+#tent::after{content:"";position:absolute;inset:0;background:linear-gradient(#35121f55,#35121f00 30%,#35121fd9 100%)}
+#bulbs{position:fixed;top:calc(50px + env(safe-area-inset-top,0px));left:0;width:100%;height:46px}
+#app{position:relative;height:100%;max-width:760px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+/* top */
+#bar{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--ink);min-height:52px;flex:none}
+#bar h1{font-size:24px;margin-right:auto}
+#bar button{height:44px;padding:0 11px;border-radius:12px;font-weight:700;font-size:14px;background:#ffffff1c;white-space:nowrap}
+/* stage */
+#stage{flex:1 1 auto;overflow-x:clip;position:relative;min-height:250px}
+#opp{position:absolute;left:50%;top:0;height:47%;aspect-ratio:200/170;transform:translateX(-50%)}
+#opp svg{width:100%;height:100%;display:block;overflow:visible}
+#oname{position:absolute;left:12px;top:44px;background:var(--ink);border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.4}
+#oname b{display:block;font:400 18px/1.2 Jua,sans-serif}
+#say{position:absolute;right:10px;top:42px;width:min(34%,190px);background:#fff;color:var(--ink);border-radius:16px 16px 16px 3px;padding:8px 11px;font-weight:700;font-size:14px;line-height:1.35;transition:opacity .2s}
+#say:empty{opacity:0}
+#table{position:absolute;left:50%;bottom:0;width:max(108%,400px);height:61%;transform:translateX(-50%);border-radius:50%/42%;background:radial-gradient(ellipse at 50% 30%,#17797a,var(--cloth) 62%);border:11px solid #b9652f;box-shadow:0 9px 0 #743a1c,0 18px 20px #0007}
+#ohand{position:absolute;left:0;right:0;top:36%;display:flex;justify-content:center}
+#ohand i{width:30px;height:43px;margin-left:-13px;border-radius:5px;background:#8d1f3c;border:2px solid var(--cream);box-shadow:-2px 1px 3px #0005}
+#ohand i:first-child{margin-left:0}
+#mid{position:absolute;left:0;right:0;bottom:7%;display:flex;justify-content:center;align-items:end;gap:18px}
+#mid>div{text-align:center;font-size:13px;font-weight:700}
+#mid .cap{display:block;margin-top:5px;white-space:nowrap}
+.slot{width:var(--tw);height:calc(var(--tw)*1.42);position:relative;border-radius:10px}
+#mid{--tw:clamp(58px,10.5vh,92px)}
+#deck .slot,#down .slot{--tw:clamp(50px,8.6vh,76px);margin:auto}
+#down .slot.empty{border:2px dashed #ffffff55}
+#basec{box-shadow:4px 5px 0 #0a3c3e;}
+/* card */
+.card{display:block;position:absolute;inset:0;width:100%;height:100%;border-radius:10px;overflow:hidden;background:var(--cream);box-shadow:0 2px 5px #0006}
+.card svg{display:block;width:100%;height:100%}
+/* message + hand */
+#msg{flex:none;min-height:58px;padding:16px 16px 4px;text-align:center;font-weight:500;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+#hand{flex:none;position:relative;margin:14px 12px 0;transition:height .2s}
+#hand button{position:absolute;left:0;top:0;width:66px;height:94px;border-radius:10px;transition:transform .22s}
+#hand button.dim .card{filter:brightness(.62) saturate(.8)}
+#hand button.sel .card{box-shadow:0 0 0 4px #fff,0 5px 10px #000a}
+#acts{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+#acts button{min-height:50px;border-radius:14px;padding:5px 8px;font:400 18px/1.15 Jua,sans-serif;background:#66304a;color:#fff;box-shadow:0 4px 0 #1c070f}
+#acts button small{display:block;font:500 13px/1.3 "Noto Sans KR",sans-serif}
+#acts button.main{background:var(--y);color:var(--ink)}
+#acts button.hot{background:var(--tent)}
+#acts button[aria-disabled=true]{opacity:.45}
+#acts button:active{transform:translateY(3px);box-shadow:0 1px 0 #1c070f}
+.fly{position:fixed;z-index:20;pointer-events:none}
+/* home */
+#home{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;padding:max(20px,env(safe-area-inset-top,0px)) 16px max(20px,env(safe-area-inset-bottom,0px));gap:14px}
+#home header{margin-top:auto;text-align:center;position:relative}
+#home h1{font-size:clamp(70px,22vw,120px);color:#fff;line-height:1;text-shadow:0 6px 0 var(--ink),0 0 34px #35121f}
+#home header p{display:inline-block;margin:10px 0 0;font-weight:700;background:var(--ink);border-radius:12px;padding:6px 14px}
+#pick{display:grid;gap:10px;margin-bottom:auto}
+#pick button{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;text-align:left;border-radius:20px;overflow:hidden;background:var(--cloth);padding-right:14px;min-height:98px;box-shadow:0 5px 0 #1c070f}
+#pick button:nth-child(1){background:#1d5aa8}#pick button:nth-child(3){background:#7b2444}
+#pick svg{width:104px;height:98px;align-self:end;display:block}
+#pick b{font:400 24px/1.2 Jua,sans-serif}#pick span{display:block;font-size:15px;line-height:1.4}
+#home footer{display:flex;gap:10px;justify-content:center}
+.pill{min-height:46px;padding:0 20px;border-radius:14px;background:var(--y);color:var(--ink);font:400 18px Jua,sans-serif}
+.pill.alt{background:#66304a;color:#fff}
+/* lobby */
+#duo{width:100%;min-height:56px;font-size:22px;box-shadow:0 5px 0 #1c070f}
+#lobby{position:absolute;inset:0;overflow-y:auto;padding:calc(90px + env(safe-area-inset-top,0px)) 16px 24px;display:flex;flex-direction:column}
+#lobby>div{margin:auto 0;width:100%;background:var(--ground);border-radius:22px;padding:20px;box-shadow:0 0 0 4px var(--ink)}
+#lobby h2{font-size:32px;margin-bottom:10px}#lobby p{margin:6px 0}
+#lobby label{display:block;font-weight:700;margin:14px 0 6px}
+#lobby input{width:100%;height:50px;border-radius:12px;border:0;padding:0 14px;font:500 17px "Noto Sans KR",sans-serif;background:var(--cream);color:var(--ink);user-select:text;-webkit-user-select:text}
+#lobby input:focus-visible{outline:3px solid var(--y)}
+#kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#kinds button{background:var(--cloth);border-radius:14px;overflow:hidden;padding-top:6px;border:4px solid transparent}
+#kinds button[aria-pressed=true]{border-color:var(--y)}#kinds svg{display:block;width:100%;height:78px}
+#lobby .pill{width:100%;margin-top:12px;min-height:50px}
+#seats{display:flex;justify-content:center;gap:24px;margin:14px 0;text-align:center;font:400 19px Jua,sans-serif}
+#seats svg{display:block;width:110px;height:94px}#seats .none{opacity:.35}
+#lobby .fine{font-size:14px}
+/* dialogs */
+dialog{width:min(520px,calc(100% - 24px));max-height:88%;border:0;border-radius:22px;background:var(--cream);color:var(--ink);padding:20px;overflow-y:auto;user-select:text}
+dialog::backdrop{background:#1c070fcc}
+dialog h2{font-size:27px;margin-bottom:10px}
+dialog h3{font:400 19px/1.2 Jua,sans-serif;margin:16px 0 4px}
+dialog p,dialog ul{margin:4px 0}dialog ul{padding-left:20px}
+dialog .pill{width:100%;margin-top:16px}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+#grid div{border-radius:9px;padding:5px 0;text-align:center;color:#fff;font:400 22px/1.1 Jua,sans-serif}
+#grid small{display:block;font:700 13px/1.3 "Noto Sans KR",sans-serif}
+#grid .out{opacity:.3}
+#over{text-align:center}#over svg{width:180px;height:150px}
+#over .row{display:flex;gap:10px}
+@media(max-height:620px){#msg{min-height:44px;padding-top:12px}#acts{padding:8px 12px;gap:7px}#acts button{min-height:44px;font-size:16px}#stage{min-height:200px}}
+</style></head><body>
+<div id="tent"></div><svg id="bulbs" aria-hidden="true"></svg>
+<div id="app">
+ <section id="home">
+  <header><h1>뻥카</h1><br><p>속이거나, 들키거나. 손패를 먼저 비우면 이겨요</p></header>
+  <div id="pick"></div>
+  <button class="pill" id="duo">둘이 하기 (각자 휴대폰으로)</button>
+  <footer><button class="pill alt" id="resume" hidden>하던 판 이어하기</button><button class="pill alt" data-open="rules">규칙 보기</button></footer>
+ </section>
+ <section id="lobby" hidden><div>
+  <h2>둘이 하기</h2><p id="lmsg" role="status"></p>
+  <div id="lform" hidden><label for="myname">내 이름</label><input id="myname" maxlength="8" autocomplete="off" placeholder="이름">
+   <label id="kl">내 캐릭터</label><div id="kinds" role="group" aria-labelledby="kl"></div><button class="pill" id="sit">자리에 앉기</button></div>
+  <div id="seats" hidden></div>
+  <div id="lwait" hidden><p class="fine">상대가 같은 링크를 열고 ‘둘이 하기’에서 자리에 앉으면 바로 시작해요. 처음이라면 이 페이지의 공유 메뉴에서 상대를 <b>편집자</b>로 초대해 주세요.</p><button class="pill" id="copy">링크 복사하기</button></div>
+  <div id="lfull" hidden></div>
+  <button class="pill alt" id="clear" hidden>자리 비우고 새로 시작</button>
+  <button class="pill alt" id="lback">처음으로</button>
+ </div></section>
+ <div id="play" hidden style="display:contents">
+  <div id="bar"><h1>뻥카</h1><button id="bdisc">버린 카드</button><button data-open="rules">규칙</button><button id="snd" aria-pressed="true">소리 켬</button><button id="quit">나가기</button></div>
+  <div id="stage">
+   <div id="opp"></div><div id="oname"></div><div id="say" aria-live="polite"></div>
+   <div id="table"></div><div id="ohand"></div>
+   <div id="mid">
+    <div id="deck"><div class="slot"></div><span class="cap"></span></div>
+    <div id="base"><div class="slot" id="basec"></div><span class="cap"></span></div>
+    <div id="down"><div class="slot empty"></div><span class="cap">뒷면 자리</span></div>
+   </div>
+  </div>
+  <div id="msg" role="status"></div>
+  <div id="hand"></div>
+  <div id="acts"></div>
+ </div>
+</div>
+<dialog id="rules"><h2>노는 법</h2>
+<p><b>손패를 먼저 다 버리면 이겨요.</b> 7장씩 받고, 카드는 모두 46장이에요.</p>
+<h3>내 차례에 하나를 골라요</h3>
+<ul><li><b>앞면:</b> 테이블 카드와 색이나 숫자가 같은 카드를 내요. 색 변경 카드는 아무 때나 낼 수 있고, 테이블 색이 그 색으로 바뀌어요.</li>
+<li><b>뒷면:</b> 아무 숫자 카드나 조커를 맞는 카드인 척 내요. 숫자 카드는 한 판에 3번까지고, 조커는 횟수에 안 들어가요.</li>
+<li><b>안 내기:</b> 1장 뽑고 차례를 넘겨요.</li></ul>
+<p>카드를 내기 전에 <b>교체</b>로 원하는 만큼 새 카드로 바꿀 수 있어요. 한 판에 5번까지고, 바꿔도 차례는 그대로예요.</p>
+<h3>뒷면 카드를 의심하면</h3>
+<ul><li>안 맞는 카드였다면 낸 사람이 2장 뽑아요.</li><li>맞는 카드였거나 조커였다면 의심한 사람이 2장 뽑아요.</li></ul>
+<h3>의심하지 않고 넘어가면</h3>
+<ul><li>숫자 카드는 맞든 안 맞든 새 기준이 돼요.</li><li>조커는 버려지고 테이블 카드는 그대로예요.</li></ul>
+<h3>더미가 바닥나면</h3>
+<p>둘 다 이어서 안 내면 손패가 적은 쪽이 이겨요. 뽑을 카드가 없는데 거짓말을 들키면 낸 카드를 도로 가져가요.</p>
+<h3>둘이 할 때</h3><p>규칙은 같아요. 중간에 나가도 판은 남아 있어서, ‘둘이 하기’를 다시 누르면 이어져요.</p><button class="pill" data-close>닫기</button></dialog>
+<dialog id="disc"><h2>버린 카드</h2><p>숫자마다 2장씩 있어요. 아래는 <b>아직 안 나온 장수</b>예요. 내 손패도 빼고 셌어요.</p><div id="grid"></div><p id="spec"></p><button class="pill" data-close>닫기</button></dialog>
+<dialog id="over"><div id="oface"></div><h2></h2><p id="owhy"></p><p id="ostat"></p><div class="row"><button class="pill alt" id="other">상대 바꾸기</button><button class="pill" id="again">한 판 더</button></div></dialog>
+
+<script id="engine">
+// 게임 규칙과 컴퓨터 상대. 화면과 무관하게 따로 검사할 수 있게 나눠 둠.
+const E=(()=>{
+ const HAND=7,SWAPS=5,BLUFFS=3,PENALTY=2,CO=['r','y','b','g'],CARDS=[];
+ for(const c of CO)for(let n=1;n<=5;n++)for(let k=0;k<2;k++)CARDS.push({t:'n',c,n});
+ for(const c of CO)CARDS.push({t:'w',c});
+ CARDS.push({t:'j'},{t:'j'});
+ const rnd=n=>Math.floor(Math.random()*n);
+ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+ const fits=(id,b)=>{const k=CARDS[id];return k.t==='n'&&(k.c===b.c||k.n===b.n)};
+ const canUp=(id,b)=>CARDS[id].t==='w'||fits(id,b);
+ const canDown=(G,p,id)=>CARDS[id].t==='j'||CARDS[id].t==='n'&&G.bluffs[p]>0;
+ function start(first,foe){
+  const deck=shuffle(CARDS.map((_,i)=>i)),i=deck.findIndex(x=>CARDS[x].t==='n'),[b]=deck.splice(i,1);
+  return{foe,deck,hands:[deck.splice(0,HAND),deck.splice(0,HAND)],discard:[b],base:{c:CARDS[b].c,n:CARDS[b].n,id:b},
+   swaps:[SWAPS,SWAPS],bluffs:[BLUFFS,BLUFFS],rec:[0,1].map(()=>({lie:0,tru:0,jok:0})),turn:first,passes:0,pending:null,winner:null,why:''};
+ }
+ const draw=(G,p,n)=>{const d=G.deck.splice(0,n);G.hands[p].push(...d);return d};
+ const take=(G,p,id)=>G.hands[p].splice(G.hands[p].indexOf(id),1);
+ const setBase=(G,id)=>{const k=CARDS[id];G.base={c:k.c,n:k.n||0,id}};
+ const end=(G,p)=>{if(!G.hands[p].length){G.winner=p;G.why='empty'}G.turn=1-p};
+ function up(G,p,id){take(G,p,id);G.discard.push(id);setBase(G,id);G.passes=0;end(G,p)}
+ function down(G,p,id){take(G,p,id);if(CARDS[id].t==='n')G.bluffs[p]--;G.pending={p,id};G.passes=0}
+ function resolve(G,doubt){
+  const{p,id}=G.pending,o=1-p,kind=CARDS[id].t==='j'?'jok':fits(id,G.base)?'tru':'lie',R={p,id,kind,doubt,who:null,drew:0,back:false};
+  G.pending=null;G.rec[p][kind]++;
+  if(doubt){R.who=kind==='lie'?p:o;R.drew=draw(G,R.who,PENALTY).length}
+  if(doubt&&kind==='lie'&&!R.drew){G.hands[p].push(id);R.back=true}
+  else{G.discard.push(id);if(kind!=='jok')setBase(G,id)}
+  end(G,p);return R;
+ }
+ function swap(G,p,ids){ // 새 카드를 먼저 뽑고 나서 낸 카드를 섞음: 같은 카드가 바로 돌아오지 않음
+  ids=ids.slice(0,G.deck.length);ids.forEach(i=>take(G,p,i));const got=draw(G,p,ids.length);G.deck.push(...ids);shuffle(G.deck);G.swaps[p]--;return got}
+ function pass(G,p){
+  const d=draw(G,p,1);G.passes=d.length?0:G.passes+1;G.turn=1-p;
+  if(G.passes>1){const[a,b]=G.hands.map(h=>h.length);G.winner=a===b?2:a<b?0:1;G.why='count'}
+  return d.length}
+ // ---- 컴퓨터: 자기 손패와 공개된 카드만 봄
+ const TYPE={bear:{bluff:.75,idle:.4,trap:.25,k:1.5,learn:0,lazy:.45},fox:{bluff:.55,idle:.12,trap:.15,k:6,learn:.6,lazy:.1},cat:{bluff:.12,idle:.02,trap:.03,k:14,learn:1,lazy:0}};
+ function pLie(G,me){
+  const o=1-me,r=G.rec[o],T=TYPE[G.foe],seen=new Set([...G.hands[me],...G.discard]);let m=0,x=0,j=0;
+  CARDS.forEach((k,i)=>{if(seen.has(i))return;k.t==='j'?j++:k.t==='n'&&(fits(i,G.base)?m++:x++)});
+  if(r.lie+r.tru>=BLUFFS)return 0;
+  const l=(2.6+T.learn*r.lie)*(x/(x+m||1))*1.4,t=(1.1+T.learn*r.tru)*(m/(x+m||1))*2,q=(1.1+T.learn*r.jok)*j/2;
+  return l/(l+t+q||1)}
+ function judge(G,me){
+  const T=TYPE[G.foe],o=1-me;
+  if(!G.hands[o].length)return G.foe!=='bear'||Math.random()<.8;
+  return Math.random()<1/(1+Math.exp(-T.k*(pLie(G,me)-.5)))}
+ function act(G,me){
+  const T=TYPE[G.foe],h=G.hands[me],b=G.base,R=Math.random,smart=G.foe!=='bear';
+  const nums=h.filter(i=>CARDS[i].t==='n'),ok=nums.filter(i=>fits(i,b)),bad=nums.filter(i=>!fits(i,b)),wild=h.filter(i=>CARDS[i].t==='w'),jok=h.filter(i=>CARDS[i].t==='j');
+  const link=id=>h.filter(i=>i!==id&&canUp(i,CARDS[id])).length+R()*.5,best=a=>a.slice().sort((x,y)=>link(y)-link(x))[0];
+  if(h.length===1){const i=h[0];
+   if(canUp(i,b))return{a:'up',id:i};if(jok.length)return{a:'down',id:i};
+   if(G.swaps[me]&&G.deck.length)return{a:'swap',ids:[i]};
+   return G.bluffs[me]&&R()<.35?{a:'down',id:i}:{a:'pass'}}
+  // 조커는 마지막 한 장으로 남기면 확실히 이기므로 영리한 상대는 아껴 둠
+  const spare=jok.length>(smart?1:0);
+  if(jok.length&&(spare?R()<.45:R()<(ok.length?.05:.25)))return{a:'down',id:jok[0]};
+  if(bad.length&&G.bluffs[me]&&h.length>2&&R()<(ok.length?T.idle:T.bluff))return{a:'down',id:best(bad)};
+  if(!ok.length&&R()<T.lazy)return wild.length?{a:'up',id:wild[0]}:{a:'pass'};
+  if(ok.length){const i=G.foe==='bear'?ok[0]:best(ok);return G.bluffs[me]&&R()<T.trap?{a:'down',id:i}:{a:'up',id:i}}
+  if(wild.length)return{a:'up',id:best(wild)};
+  if(G.swaps[me]&&G.deck.length&&bad.length){let c=bad;if(smart&&bad.length>3)c=bad.slice().sort((x,y)=>link(x)-link(y)).slice(0,3);return{a:'swap',ids:c.slice(0,G.deck.length)}}
+  if(bad.length&&G.bluffs[me])return{a:'down',id:best(bad)};
+  if(jok.length&&!G.deck.length)return{a:'down',id:jok[0]};
+  return{a:'pass'}}
+ const flipR=R=>({...R,p:1-R.p,who:R.who===null?null:1-R.who});
+ // 상대 휴대폰에서 본 판. 두 번 뒤집으면 원래대로 돌아옴
+ const mirror=G=>{const v=a=>[a[1],a[0]];return{...G,hands:v(G.hands),swaps:v(G.swaps),bluffs:v(G.bluffs),rec:v(G.rec),turn:1-G.turn,winner:G.winner===null||G.winner===2?G.winner:1-G.winner,pending:G.pending&&{...G.pending,p:1-G.pending.p}}};
+ // 저장소에서 온 값은 숫자와 정해진 값만 통과시킴. 카드 46장이 맞지 않으면 null
+ function clean(g){try{
+  const i=x=>{x=Number(x);if(!Number.isInteger(x)||x<0||x>99)throw 0;return x},L=a=>Array.from(a,i),two=(a,f)=>[f(a[0]),f(a[1])],c=o=>({lie:i(o.lie),tru:i(o.tru),jok:i(o.jok)});
+  const G={foe:'bear',deck:L(g.deck),hands:two(g.hands,L),discard:L(g.discard),swaps:two(g.swaps,i),bluffs:two(g.bluffs,i),rec:two(g.rec,c),turn:i(g.turn)&1,passes:i(g.passes),pending:g.pending?{p:i(g.pending.p)&1,id:i(g.pending.id)}:null,winner:g.winner===null||g.winner===undefined?null:Math.min(2,i(g.winner)),why:g.why==='count'?'count':'empty'};
+  const b=i(g.base.id),all=[...G.deck,...G.hands[0],...G.hands[1],...G.discard,...(G.pending?[G.pending.id]:[])];
+  if(all.length!==46||new Set(all).size!==46||all.some(x=>x>45)||CARDS[b].t==='j')throw 0;setBase(G,b);return G}catch{return null}}
+ return{mirror,flipR,clean,CARDS,CO,HAND,start,fits,canUp,canDown,up,down,resolve,swap,pass,judge,act,pLie}
+})();
+</script>
+<script>
+{
+const $=s=>document.querySelector(s),{CARDS}=E,HEX={r:'#e23b3b',y:'#ffc928',b:'#2f7de0',g:'#23a55e'},CN={r:'빨강',y:'노랑',b:'파랑',g:'초록'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const store={get(k){try{return JSON.parse(localStorage.getItem('bbungka.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('bbungka.'+k,JSON.stringify(v))}catch{}}};
+// ---- 그림
+const SH={r:'M0-9C5-4 8 0 8 4A8 8 0 0 1-8 4C-8 1-5 0-4-3-2-1 0-3 0-9Z',y:'M0-10 3-3 10-3 4 2 6 9 0 5-6 9-4 2-10-3-3-3Z',b:'M0-10C5-3 7 0 7 4A7 7 0 0 1-7 4C-7 0-5-3 0-10Z',g:'M-8 8C-10-4-2-9 9-9 9 3 3 10-8 8ZM-9 10-4 3'};
+const goblin='<path d="M50 34 58 12 66 35Z" fill="#ffc928"/><path d="M22 62C20 38 36 28 50 28S80 38 78 62C82 90 66 104 50 104S18 90 22 62Z" fill="#29a398"/><path d="M20 58C22 30 78 30 80 58 70 44 62 52 56 42 48 54 36 44 20 58Z" fill="#2a0f18"/><circle cx="38" cy="66" r="7.5" fill="#fff"/><circle cx="62" cy="66" r="7.5" fill="#fff"/><circle cx="40" cy="67" r="3.5" fill="#2a0f18"/><circle cx="60" cy="67" r="3.5" fill="#2a0f18"/><path d="M31 82C42 88 58 88 69 82 66 100 34 100 31 82Z" fill="#7b1530"/><path d="m36 84 4 9 4-7ZM56 86l4 7 4-9Z" fill="#fff"/><circle cx="50" cy="76" r="4" fill="#1b7c74"/>';
+function cardSvg(id){
+ const k=CARDS[id],f='font-family="Jua,sans-serif" text-anchor="middle"',open='<svg viewBox="0 0 100 142" aria-hidden="true"><rect width="100" height="142" rx="13" fill="#fff0d2"/>';
+ if(k.t==='j')return open+`<rect x="5" y="5" width="90" height="132" rx="9" fill="#f0a6b8"/><g transform="translate(0 10)">${goblin}</g><text x="50" y="131" ${f} font-size="18" fill="#2a0f18">조커</text><text x="19" y="28" ${f} font-size="19" fill="#2a0f18">J</text></svg>`;
+ const c=HEX[k.c],t=k.c==='y'?'#2a0f18':'#fff';
+ const body=k.t==='n'?`<text x="55" y="101" ${f} font-size="86" fill="${t}">${k.n}</text><path d="${SH[k.c]}" transform="translate(79 122) scale(1.05)" fill="${t}"/><path d="${SH[k.c]}" transform="translate(23 123) scale(.62)" fill="${t}" opacity=".6"/>`
+  :`<path d="M14 98C28 74 44 104 58 84S80 66 92 74V137H14Z" fill="${t}" opacity=".25"/><g transform="translate(53 70) rotate(38)"><rect x="-5" y="-42" width="10" height="42" rx="4" fill="#b9652f"/><rect x="-9" y="-6" width="18" height="12" fill="#e8e8e8"/><path d="M-9 6H9C12 22 4 26 0 38-4 26-12 22-9 6Z" fill="${t}"/></g><text x="50" y="130" ${f} font-size="19" fill="${t}">색 변경</text>`;
+ return open+`<rect x="5" y="5" width="90" height="132" rx="9" fill="${c}"/>${body}`+(k.t==='n'?`<text x="21" y="33" ${f} font-size="31" fill="${t}">${k.n}</text>`:`<path d="${SH[k.c]}" transform="translate(21 23) scale(1.05)" fill="${t}"/>`)+'</svg>'}
+const backSvg='<svg viewBox="0 0 100 142" aria-hidden="true"><rect width="100" height="142" rx="13" fill="#fff0d2"/><rect x="5" y="5" width="90" height="132" rx="9" fill="#8d1f3c"/><path d="M5 40 40 5H62L5 62ZM95 102 60 137H38L95 80Z" fill="#a93050"/><circle cx="50" cy="71" r="30" fill="#ffc928"/><text x="50" y="86" font-family="Jua,sans-serif" font-size="40" text-anchor="middle" fill="#8d1f3c">뻥</text></svg>';
+const card=id=>`<span class="card">${id==null?backSvg:cardSvg(id)}</span>`;
+const nm=id=>{const k=CARDS[id];return k.t==='j'?'조커':k.t==='w'?CN[k.c]+' 색 변경':CN[k.c]+' '+k.n};
+const josa=(w,a,b)=>{const n={1:1,2:0,3:1,4:0,5:0}[w.at(-1)],c=w.charCodeAt(w.length-1);return w+((n??((c-0xac00)%28>0))?a:b)};
+const FOE={
+ bear:{n:'뭉치',lv:'쉬움',d:'사람을 잘 믿어요. 거짓말하면 땀이 나요.',claim:['이거 맞는 카드야. 진짜로.','음… 맞는 거 냈어!'],caught:'아, 들켰다…',fool:'헤헤, 진짜였지?',joker:'조커였지롱!',doubt:'에이, 아닌 것 같은데?',trust:'응, 믿을게.',oops:'미안, 의심해서…',got:'내가 맞혔다!',win:'우와, 내가 이겼어!',lose:'잘하네. 한 판 더 하자.',hi:'살살 부탁해.'},
+ fox:{n:'솔이',lv:'보통',d:'거짓말을 제일 자주 해요. 넘어가면 손해예요.',claim:['당연히 맞는 카드지.','못 믿겠으면 뒤집어 봐.'],caught:'쳇, 눈치 빠르네.',fool:'속았지? 진짜야.',joker:'함정에 빠졌네!',doubt:'그거 뻥이지?',trust:'이번엔 봐줄게.',oops:'어라, 진짜였어?',got:'내 눈은 못 속여.',win:'역시 내가 한 수 위야.',lose:'다음엔 안 봐줘.',hi:'내 말만 믿어.'},
+ cat:{n:'까망',lv:'어려움',d:'나온 카드를 다 세고, 내 버릇도 기억해요.',claim:['맞는 카드야.','확인해 볼래?'],caught:'흠. 잘 봤네.',fool:'계산이 틀렸어.',joker:'그걸 기다렸어.',doubt:'확률상 거짓말.',trust:'넘어가지.',oops:'…계산 밖이군.',got:'예상대로야.',win:'계산 끝.',lose:'기억해 두겠어.',hi:'시작하지.'}};
+function face(f,mood='idle',sweat){
+ const I='#2a0f18',eye=(x,y,r=6)=>mood==='happy'?`<path d="M${x-r-2} ${y+3}Q${x} ${y-9} ${x+r+2} ${y+3}" fill="none" stroke="${I}" stroke-width="4.5" stroke-linecap="round"/>`:mood==='sad'?`<path d="M${x-r-2} ${y-2}Q${x} ${y+8} ${x+r+2} ${y-2}" fill="none" stroke="${I}" stroke-width="4.5" stroke-linecap="round"/>`:`<circle cx="${x+(mood==='think'?3:0)}" cy="${y-(mood==='think'?2:0)}" r="${r}" fill="${I}"/><circle cx="${x+2+(mood==='think'?3:0)}" cy="${y-2-(mood==='think'?2:0)}" r="2" fill="#fff"/>`;
+ const mouth=y=>`<path d="${mood==='happy'?`M88 ${y}Q100 ${y+18} 112 ${y}Z`:mood==='sad'?`M90 ${y+8}Q100 ${y-2} 110 ${y+8}`:mood==='think'?`M94 ${y+4}H108`:`M90 ${y+1}Q100 ${y+9} 110 ${y+1}`}" fill="${mood==='happy'?'#a02038':'none'}" stroke="${I}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const drop=sweat?'<path d="M150 40C157 51 159 56 159 60A9 9 0 0 1 141 60C141 56 143 51 150 40Z" fill="#8fd8ff" stroke="#fff" stroke-width="2"/>':'';
+ const s={
+ bear:`<path d="M34 172C36 132 66 118 100 118S164 132 166 172Z" fill="#2f7de0"/><path d="M100 118C140 118 164 132 166 172H122C128 146 120 128 100 118Z" fill="#1d5aa8"/><path d="M76 122 100 146 124 122 112 114H88Z" fill="#fff0d2"/><circle cx="56" cy="38" r="19" fill="#8a532d"/><circle cx="144" cy="38" r="19" fill="#6f3f20"/><circle cx="56" cy="39" r="10" fill="#e0a878"/><circle cx="144" cy="39" r="10" fill="#c98f60"/><path d="M42 78C42 42 68 26 100 26S158 42 158 78 132 128 100 128 42 114 42 78Z" fill="#8a532d"/><path d="M100 26C132 26 158 42 158 78S132 128 100 128C128 118 140 96 138 72 137 50 122 34 100 26Z" fill="#6f3f20"/><ellipse cx="100" cy="96" rx="27" ry="21" fill="#f0cfa0"/><ellipse cx="100" cy="86" rx="9" ry="6" fill="${I}"/>${eye(76,70)}${eye(124,70)}${mouth(97)}`,
+ fox:`<path d="M42 172C46 136 70 122 100 122S154 136 158 172Z" fill="#23a55e"/><path d="M100 122C130 122 154 136 158 172H120C126 150 118 134 100 122Z" fill="#167743"/><path d="M80 124 100 156 120 124Z" fill="#fff"/><path d="M46 70 42 6 86 36Z" fill="#f07a24"/><path d="M154 70 158 6 114 36Z" fill="#cf5c12"/><path d="M53 48 51 22 71 37Z" fill="${I}"/><path d="M147 48 149 22 129 37Z" fill="${I}"/><path d="M38 72C46 38 74 28 100 28S154 38 162 72C146 92 122 122 100 130 78 122 54 92 38 72Z" fill="#f07a24"/><path d="M100 28C126 28 154 38 162 72 146 92 122 122 100 130 128 100 136 58 100 28Z" fill="#cf5c12"/><path d="M38 72C62 74 84 84 100 104 116 84 138 74 162 72 146 92 122 122 100 130 78 122 54 92 38 72Z" fill="#fff3df"/><ellipse cx="100" cy="103" rx="8" ry="6" fill="${I}"/>${eye(76,68,5)}${eye(124,68,5)}<path d="m64 56 18 4M136 56l-18 4" stroke="${I}" stroke-width="4" stroke-linecap="round"/>${mouth(112)}`,
+ cat:`<path d="M44 172C48 136 70 122 100 122S152 136 156 172Z" fill="#e23b3b"/><path d="M100 122C130 122 152 136 156 172H120C126 150 118 134 100 122Z" fill="#a82034"/><path d="M50 64 50 10 88 34Z" fill="#453a52"/><path d="M150 64 150 10 112 34Z" fill="#30283b"/><path d="M57 46 57 25 73 36Z" fill="#f0a6b8"/><path d="M143 46 143 25 127 36Z" fill="#d98a9d"/><path d="M42 78C42 44 68 30 100 30S158 44 158 78 132 126 100 126 42 112 42 78Z" fill="#453a52"/><path d="M100 30C132 30 158 44 158 78S132 126 100 126C128 114 140 96 138 74 136 52 122 36 100 30Z" fill="#30283b"/><circle cx="75" cy="74" r="19" fill="#d8f07a"/><circle cx="125" cy="74" r="19" fill="#c4dd62"/><circle cx="75" cy="74" r="20" fill="none" stroke="#ffc928" stroke-width="4"/><circle cx="125" cy="74" r="20" fill="none" stroke="#ffc928" stroke-width="4"/><path d="M95 74H105" stroke="#ffc928" stroke-width="4"/>${eye(75,75,7)}${eye(125,75,7)}<g transform="translate(0 3)"><ellipse cx="100" cy="104" rx="18" ry="13" fill="#fff3df"/><path d="M95 95H105L100 101Z" fill="#f0708c"/>${mouth(103).replaceAll('88 ','92 ').replaceAll('112 ','108 ')}</g><path d="M50 98 26 93M50 105 28 109M150 98 174 93M150 105 172 109" stroke="#fff3df" stroke-width="2.5" stroke-linecap="round"/>`};
+ return`<svg viewBox="0 0 200 170" role="img" aria-label="${FOE[f].n}">${s[f]}${drop}</svg>`}
+const bulbs=()=>{const w=innerWidth,n=Math.ceil(w/95);let d='M0 4',o='';for(let i=0;i<n;i++){const x=i*w/n,s=w/n;d+=`Q${x+s/2} 34 ${x+s} 4`;o+=`<circle cx="${x+s/2}" cy="29" r="17" fill="#ffd76a" opacity=".3"/><rect x="${x+s/2-4}" y="16" width="8" height="7" fill="#2a0f18"/><circle cx="${x+s/2}" cy="29" r="8" fill="#fff3c4"/>`}$('#bulbs').innerHTML=`<path d="${d}" fill="none" stroke="#2a0f18" stroke-width="3"/>${o}`};bulbs();
+// ---- 소리
+let AC,sound=store.get('sound')??true;
+const beep=(...ns)=>{if(!sound)return;try{AC??=new AudioContext();if(AC.state==='suspended')AC.resume();ns.forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.09;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.13,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.18)})}catch{}};
+// ---- 상태
+let duo=false,busy=0,G=null,phase='home',sel=[],swapping=false,msg='',talk='',mood='idle',sweat=false,run=0,saved=null;
+const stat=store.get('stat')||{};
+const save=()=>{if(duo)return;saved=G&&['me','judge'].includes(phase)?JSON.parse(JSON.stringify({G,phase,msg,talk,sweat})):null;store.set('game',saved)};
+const wait=async ms=>{const r=run;await new Promise(f=>setTimeout(f,calm.matches?Math.max(ms*.8,0):ms));if(r!==run)throw 'stop'};
+const stop=()=>{run++;busy=0};
+const go=async f=>{const r=run;busy=r+1;try{await f()}catch(e){if(e!=='stop')throw e}finally{if(busy===r+1){busy=0;drain()}}};
+const foe=()=>duo?{...FOE[G.foe],n:T.seats[1-seat].n}:FOE[G.foe];
+const baseTxt=()=>G.base.n?`${CN[G.base.c]}이나 숫자 ${G.base.n}`:CN[G.base.c];
+const els=new Map();
+const order=id=>{const k=CARDS[id];return k.t==='j'?99:k.t==='w'?80+E.CO.indexOf(k.c):E.CO.indexOf(k.c)*10+k.n};
+function drawHand(){
+ const box=$('#hand'),h=G.hands[0].slice().sort((a,b)=>order(a)-order(b)||a-b),n=h.length,W=box.clientWidth,small=innerHeight<620,cw=small?54:66,ch=Math.round(cw*1.42),rows=n>8?2:1,per=Math.ceil(n/rows),gap=small?42:50;
+ box.style.height=ch+(rows-1)*gap+'px';
+ for(const[id,e]of els)if(!h.includes(id)){e.remove();els.delete(id)}
+ h.forEach((id,i)=>{
+  let e=els.get(id);const r=Math.floor(i/per),c=i%per,m=r?n-per:per,step=Math.min(cw+5,m>1?(W-cw)/(m-1):0),x0=(W-cw-step*(m-1))/2,on=sel.includes(id);
+  if(!e){e=document.createElement('button');e.innerHTML=card(id);e.setAttribute('aria-label',nm(id));e.onclick=()=>tap(id);e.style.transform=`translate(${W*.15}px,-220px)`;els.set(id,e);box.append(e);e.offsetWidth}
+  e.style.cssText+=`;width:${cw}px;height:${ch}px;z-index:${i+1};transform:translate(${x0+c*step}px,${r*gap-(on?14:0)}px)`;
+  e.setAttribute('aria-pressed',on);e.classList.toggle('sel',on);e.classList.toggle('dim',phase==='me'&&!swapping&&!on&&!E.canUp(id,G.base));
+  box.append(e)})}
+function render(){
+ const f=foe(),s=(q,h)=>{const e=$(q);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
+ s('#opp',face(G.foe,mood,sweat));
+ s('#oname',`<b>${f.n}</b>손패 ${G.hands[1].length}장<br>교체 ${G.swaps[1]}번<br>뒷면 ${3-G.rec[1].lie-G.rec[1].tru}번`);
+ s('#say',talk);s('#msg',msg);
+ s('#ohand','<i></i>'.repeat(Math.min(G.hands[1].length,14)));
+ s('#deck .slot',G.deck.length?card(null):'');s('#deck .cap',`더미 ${G.deck.length}`);
+ s('#basec',card(G.base.id));s('#base .cap',`${baseTxt()}`);
+ const d=$('#down .slot');d.classList.toggle('empty',!G.pending);s('#down .slot',G.pending?card(null):'');s('#down .cap',G.pending?(G.pending.p?f.n+'의 카드':'내 카드'):'뒷면 자리');
+ drawHand();acts()}
+const btn=(id,t,sub,ok=true,cls='')=>`<button data-a="${id}" class="${cls}" aria-disabled="${!ok}">${t}${sub?`<small>${sub}</small>`:''}</button>`;
+function acts(){
+ const id=sel[0],one=sel.length===1;let h='';
+ if(phase==='judge')h=btn('doubt','의심하기','틀리면 내가 2장',true,'hot')+btn('trust','넘어가기','의심하지 않기',true,'main');
+ else if(swapping)h=btn('cancel','취소','')+btn('doswap',sel.length?`${sel.length}장 바꾸기`:'바꿀 카드 고르기','',sel.length>0,'main');
+ else{const me=phase==='me';h=btn('up','앞면으로 내기','',me&&one&&E.canUp(id,G.base),'main')+btn('down','뒷면으로 내기',`숫자 카드 ${G.bluffs[0]}번 남음`,me&&one&&E.canDown(G,0,id),'hot')
+  +btn('swap','카드 교체',`${G.swaps[0]}번 남음`,me&&G.swaps[0]>0&&G.deck.length>0)+btn('pass','안 내기',G.deck.length?'1장 뽑고 넘기기':'그냥 넘기기',me)}
+ const e=$('#acts');if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}}
+function hint(){
+ if(!sel.length)return`내 차례예요. ${baseTxt()} 카드를 낼 수 있어요.`;
+ const id=sel[0],k=CARDS[id],n=nm(id);
+ if(k.t==='w')return`이 카드를 내면 테이블 색이 ${josa(CN[k.c],'으로','로')} 바뀌어요.`;
+ if(k.t==='j')return'조커는 뒷면으로만 내요. 상대가 의심하면 2장을 뽑게 돼요.';
+ if(E.fits(id,G.base))return`${josa(n,'은','는')} 맞는 카드예요. 앞면이든 뒷면이든 낼 수 있어요.`;
+ return G.bluffs[0]?`${josa(n,'은','는')} 안 맞아요. 뒷면으로 내면 거짓말이 돼요.`:`${josa(n,'은','는')} 안 맞고, 뒷면 횟수도 다 썼어요.`}
+function tap(id){
+ if(phase!=='me')return;beep(520);
+ if(swapping){if(sel.includes(id))sel=sel.filter(x=>x!==id);else if(sel.length<G.deck.length)sel.push(id)}
+ else{sel=sel[0]===id?[]:[id];msg=hint()}
+ render()}
+async function fly(from,to,html){
+ if(calm.matches)return;
+ const a=from.getBoundingClientRect?from.getBoundingClientRect():from,b=to.getBoundingClientRect(),e=document.createElement('div');e.className='fly';e.innerHTML=html;
+ e.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`;document.body.append(e);
+ const an=e.animate([{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width})`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.3,.7,.3,1)'});
+ await Promise.race([an.finished,new Promise(f=>setTimeout(f,500))]);e.remove()}
+async function flip(id){
+ const e=$('#down .slot');if(!calm.matches){const a=e.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],130);await Promise.race([a.finished,new Promise(f=>setTimeout(f,250))])}
+ e.innerHTML=card(id);e.dataset.h='open';if(!calm.matches)e.animate([{transform:'scaleX(0)'},{transform:'scaleX(1.08)'},{transform:'none'}],200)}
+// ---- 진행
+async function next(){
+ sel=[];swapping=false;
+ if(G.winner!==null)return finish();
+ if(duo&&G.pending?.p===1)return askJudge();
+ if(duo&&(G.pending||G.turn===1)){phase='wait';mood='think';sweat=false;msg=G.pending?`${josa(foe().n,'이','가')} 내 카드를 살펴보고 있어요.`:`${foe().n}의 차례예요.`;return render()}
+ if(duo)beep(660,880);
+ if(G.turn===0){phase='me';mood='idle';sweat=false;msg=hint();
+  if(!G.hands[0].some(i=>E.canUp(i,G.base)))msg=`내 차례예요. ${baseTxt()}에 맞는 카드가 없어요. 뒷면으로 내거나 교체해 보세요.`;
+  render();save();return}
+ phase='ai';msg=`${josa(foe().n,'이','가')} 생각하고 있어요.`;mood='think';talk='';sweat=false;render();await wait(850+Math.random()*500);
+ const m=E.act(G,1),f=foe();
+ if(m.a==='swap'){const n=E.swap(G,1,m.ids).length;mood='idle';msg=`${josa(f.n,'이','가')} ${n}장을 교체했어요.`;beep(330,390);render();await wait(1100);return next()}
+ if(m.a==='pass'){const n=E.pass(G,1);mood='sad';msg=n?`${josa(f.n,'이','가')} 카드를 안 내고 1장 뽑았어요.`:`${josa(f.n,'이','가')} 그냥 넘겼어요.`;beep(260);render();await wait(1300);return next()}
+ if(m.a==='up'){E.up(G,1,m.id);await fly($('#ohand'),$('#basec'),card(m.id)).catch(()=>{});mood='idle';msg=`${josa(f.n,'이','가')} ${josa(nm(m.id),'을','를')} 냈어요.`;beep(440);render();await wait(1000);return next()}
+ const lie=CARDS[m.id].t==='n'&&!E.fits(m.id,G.base);
+ E.down(G,1,m.id);await fly($('#ohand'),$('#down .slot'),card(null));beep(300,240);
+ askJudge(G.foe==='bear'&&Math.random()<(lie?.75:.15))}
+function askJudge(sw=false){
+ const f=foe();phase='judge';mood='idle';sweat=sw;talk=f.claim[Math.floor(Math.random()*2)];
+ msg=G.hands[1].length?`${josa(f.n,'이','가')} 뒷면으로 냈어요. ${baseTxt()} 카드라는데, 믿을까요?`:`${f.n}의 마지막 카드예요! 넘어가면 바로 져요.`;render();save()}
+async function reveal(doubt){const R=E.resolve(G,doubt);if(duo)push({a:'judge',R});return present(R)}
+async function present(R){
+ const f=foe(),mine=R.p===0,{id,doubt}=R;
+ phase='show';msg='';acts();await flip(id);const n=josa(nm(id),'이었어요','였어요');
+ const eunneun=josa(f.n,'은','는');let ok;
+ if(doubt){
+  const pen=R.drew?`${R.who?josa(f.n,'이','가'):'내가'} ${R.drew}장 뽑아요.`:R.back?`더미가 없어서 ${mine?'내가':josa(f.n,'이','가')} 카드를 도로 가져가요.`:'더미가 없어서 벌칙은 없어요.';
+  msg=`${n}. ${R.kind==='lie'?'거짓말 들통!':R.kind==='jok'?'조커 함정!':'진짜였네요!'} ${pen}`;ok=R.who===1;
+  talk=mine?(R.kind==='lie'?f.got:f.oops):R.kind==='lie'?f.caught:R.kind==='jok'?f.joker:f.fool;
+ }else{msg=`${n}. ${R.kind==='jok'?'조커는 버려지고 테이블은 그대로예요.':R.kind==='lie'?(mine?'거짓말이 통했어요!':'거짓말에 속았어요.'):'진짜였어요.'}`;ok=mine===(R.kind==='lie');if(R.kind==='tru')ok=true}
+ mood=R.who===1||(!doubt&&mine&&R.kind==='lie')?'sad':R.who===0||(!mine&&R.kind==='lie')?'happy':'idle';sweat=false;
+ $('#msg').innerHTML=msg;$('#msg').dataset.h=msg;ok?beep(523,659,784):beep(300,220);
+ $('#opp').innerHTML=face(G.foe,mood);$('#opp').dataset.h='';$('#say').textContent=talk;$('#say').dataset.h=talk;
+ await wait(1500);render();await wait(900);return next()}
+async function humanDown(id){
+ const from=els.get(id).getBoundingClientRect();E.down(G,0,id);if(duo)push({a:'down'});sel=[];phase='wait';mood='think';talk='';msg=`${josa(foe().n,'이','가')} 내 카드를 살펴보고 있어요.`;
+ const slot=$('#down .slot');beep(300,240);drawHand();acts();await fly(from,slot,card(null));render();if(duo)return next();await wait(1100+Math.random()*700);
+ const d=E.judge(G,1);talk=d?foe().doubt:foe().trust;mood='idle';msg=d?'의심받았어요!':'그냥 넘어갔어요.';render();await wait(900);return reveal(d)}
+const why={up:'앞면으로는 맞는 카드 한 장을 골라야 낼 수 있어요.',down:'뒷면으로는 숫자 카드나 조커 한 장을 내요.',swap:'지금은 교체할 수 없어요.',doswap:'바꿀 카드를 먼저 눌러 주세요.'};
+$('#acts').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+ if(!['me','judge'].includes(phase))return;
+ if(b.getAttribute('aria-disabled')==='true'){msg=a==='down'&&sel.length&&CARDS[sel[0]].t==='w'?'색 변경 카드는 뒷면으로 낼 수 없어요.':a==='down'&&sel.length?'뒷면 횟수를 다 썼어요. 조커만 뒷면으로 낼 수 있어요.':a==='up'&&sel.length?hint():why[a]||'';return render()}
+ if(phase==='judge'){if(a==='doubt'||a==='trust')go(()=>reveal(a==='doubt'));return}
+ if(a==='swap'){swapping=true;sel=[];msg='바꿀 카드를 원하는 만큼 고르세요.';beep(420);render()}
+ if(a==='cancel'){swapping=false;sel=[];msg=hint();render()}
+ if(a==='doswap'){const n=E.swap(G,0,sel).length;if(duo)push({a:'swap',n});swapping=false;sel=[];msg=`${n}장을 바꿨어요. 아직 내 차례예요. ${baseTxt()} 카드를 낼 수 있어요.`;beep(330,390);render();save()}
+ if(a==='up')go(async()=>{const id=sel[0],from=els.get(id).getBoundingClientRect();phase='wait';E.up(G,0,id);if(duo)push({a:'up',id});sel=[];beep(440,550);drawHand();acts();await fly(from,$('#basec'),card(id));msg=`${josa(nm(id),'을','를')} 냈어요.`;render();await wait(500);return next()});
+ if(a==='down')go(()=>humanDown(sel[0]));
+ if(a==='pass')go(async()=>{phase='wait';sel=[];const n=E.pass(G,0);if(duo)push({a:'pass',n});msg=n?'1장 뽑고 차례를 넘겼어요.':'차례를 넘겼어요.';beep(260);render();await wait(900);return next()})};
+function finish(){
+ phase='over';save();const w=G.winner,f=foe(),s=duo?[T.wins[seat],T.wins[1-seat],0]:stat[G.foe]??=[0,0,0];if(!duo){s[w===0?0:w===1?1:2]++;store.set('stat',stat)}
+ mood=w===0?'sad':'happy';talk=w===0?f.lose:f.win;msg='';render();
+ $('#oface').innerHTML=face(G.foe,mood);$('#over h2').textContent=w===0?'이겼어요!':w===1?`${f.n}에게 졌어요`:'비겼어요';
+ $('#owhy').textContent=G.why==='empty'?(w===0?'손패를 먼저 다 비웠어요.':`${josa(f.n,'이','가')} 손패를 먼저 다 비웠어요.`):`더미가 바닥나서 손패 수로 정했어요. 나 ${G.hands[0].length}장, ${f.n} ${G.hands[1].length}장.`;
+ $('#other').textContent=duo?'나가기':'상대 바꾸기';$('#ostat').textContent=duo?`지금까지 나 ${s[0]}승, ${f.n} ${s[1]}승`:`${f.n} 상대 전적: ${s[0]}승 ${s[1]}패${s[2]?` ${s[2]}무`:''}`;
+ w===0?beep(523,659,784,1047):beep(392,330,262);if(!$('#over').open)$('#over').showModal()}
+function show(home){$('#lobby').hidden=true;$('#home').hidden=!home;$('#play').hidden=home;if(home){duo=false;phase='home';$('#resume').hidden=!saved;pick()}}
+const wipe=()=>{stop();els.forEach(e=>e.remove());els.clear()};
+function begin(foe){duo=false;stop();els.forEach(e=>e.remove());els.clear();const first=Math.random()<.5?0:1;G=E.start(first,foe);talk=FOE[foe].hi;mood='idle';sweat=false;sel=[];swapping=false;show(false);
+ phase='wait';msg=first?`${josa(FOE[foe].n,'이','가')} 먼저 시작해요.`:'내가 먼저 시작해요.';render();beep(392,523);go(async()=>{await wait(1300);return next()})}
+function restore(s){duo=false;stop();els.forEach(e=>e.remove());els.clear();({G,phase,msg,talk,sweat}=s);mood='idle';sel=[];swapping=false;saved=s;show(false);render()}
+function pick(){$('#pick').innerHTML=Object.entries(FOE).map(([k,f])=>{const s=stat[k];return`<button data-f="${k}">${face(k)}<div><b>${f.n} <small>${f.lv}</small></b><span>${f.d}</span>${s?`<span>${s[0]}승 ${s[1]}패</span>`:''}</div></button>`}).join('')}
+$('#pick').onclick=e=>{const b=e.target.closest('button');if(b)begin(b.dataset.f)};
+$('#resume').onclick=()=>saved&&restore(JSON.parse(JSON.stringify(saved)));
+$('#quit').onclick=()=>{stop();show(true)};
+$('#again').onclick=()=>{$('#over').close();duo?rematch():begin(G.foe)};$('#other').onclick=()=>{$('#over').close();stop();show(true)};
+// ---- 둘이 하기: 문서 하나(table/main)에 자리 둘과 판을 둠. 항상 한 사람만 둘 차례라서 쓰기가 겹치지 않음
+const LINK='https://claude.ai/artifact/6y8z46pEVDN3v6KdeTDcs7',BLANK={seq:0,seats:[null,null],wins:[0,0],G:null,ev:null};
+let ref=null,T=null,seat=-1,seq=-1,late=null,sending=Promise.resolve(),kind=store.get('kind')||'bear',opened=false,timer;
+const dev=store.get('dev')||Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36)).join('');store.set('dev',dev);
+const tidy=t=>String(t??'').replace(/[<>&"'`]/g,'').trim().slice(0,8);
+const num=x=>Math.max(0,Math.min(1e9,Math.floor(Number(x))||0));
+const read=d=>{d=d||{};const st=i=>{const x=d.seats?.[i];return x?.d?{d:String(x.d),n:tidy(x.n)||'상대',k:Object.hasOwn(FOE,x.k)?x.k:'bear'}:null};
+ const t={seq:num(d.seq),seats:[st(0),st(1)],wins:[num(d.wins?.[0]),num(d.wins?.[1])],G:d.G?E.clean(d.G):null,ev:d.ev?{...d.ev,by:num(d.ev.by)}:null};if(!t.seats[0]||!t.seats[1])t.G=null;return t};
+const side=g=>seat?E.mirror(g):g;
+function write(t){T=t;seq=t.seq;const body=JSON.parse(JSON.stringify(t));
+ sending=sending.then(async()=>{for(let i=0;;i++){try{return await ref.set(body)}catch(e){
+  if(i>5||!['unavailable','resource_exhausted'].includes(e?.code)){const m=e?.code==='invalid_argument'?'저장할 권한이 없어요. 공유 메뉴에서 편집자로 초대받아야 해요.':'연결이 끊겼어요. 페이지를 새로 열면 이어서 할 수 있어요.';$('#msg').textContent=m;$('#lmsg').textContent=m;throw e}
+  await new Promise(f=>setTimeout(f,700*(i+1)+Math.random()*500))}}});sending.catch(()=>{});return sending}
+function push(ev){const wins=T.wins.slice();if(G.winner===0)wins[seat]++;if(G.winner===1)wins[1-seat]++;
+ write({...T,seq:T.seq+1,wins,G:side(JSON.parse(JSON.stringify(G))),ev:{...ev,by:seat}})}
+// 자리 잡기와 새 판은 둘이 동시에 누를 수 있어서 잠깐 잠그고 최신 상태를 다시 읽은 뒤 씀
+async function locked(f){
+ for(let i=0;i<8;i++){const l=await ref.acquire({holder:dev,ttlMs:4000});if(l.acquired){const s=await ref.get(),t=f(read(s.data()));if(t)await write(t);return t}
+  await new Promise(r=>setTimeout(r,600))}throw{code:'unavailable'}}
+const deal=(t,first,by)=>({...t,seq:t.seq+1,G:E.start(first,'bear'),ev:{a:'start',by}});
+const guard=async(b,f)=>{b.disabled=true;try{await f()}catch{const m=$('#lmsg');if(!m.textContent.includes('권한'))m.textContent='지금은 연결이 안 돼요. 잠시 뒤 다시 눌러 주세요.'}finally{b.disabled=false}};
+const view=()=>!$('#lobby').hidden||duo;
+async function openDuo(){
+ stop();$('#home').hidden=true;$('#play').hidden=true;$('#lobby').hidden=false;duo=false;phase='lobby';opened=true;
+ if(T)return arrive();
+ lobby('자리를 살펴보고 있어요.');
+ if(ref)return;
+ const db=await window.claude?.use?.('db');
+ if(!db)return lobby('여기서는 둘이 하기를 쓸 수 없어요. Claude에 로그인한 뒤 받은 링크로 열어 주세요.');
+ ref=db.doc('table/main');
+ timer=setTimeout(()=>{if(!T)lobby('아직 연결이 안 됐어요. 인터넷을 확인해 주세요. 연결되면 자동으로 이어져요.')},10000);
+ ref.onSnapshot(s=>{if(s.metadata?.hasPendingWrites||s.metadata?.fromCache)return;clearTimeout(timer);
+  const t=read(s.data());if(T&&t.seq<=T.seq&&seq>=0)return;late=t;drain()},
+  ()=>{clearTimeout(timer);const m='연결이 끊겼어요. 페이지를 새로 열면 이어서 할 수 있어요.';view()&&(duo?$('#msg').textContent=m:lobby(m))})}
+function drain(){if(!late||busy)return;const t=late;late=null;if(T&&seq>=0&&t.seq<=T.seq)return;
+ if(!duo){T=t;seq=t.seq;if(view())arrive();return}
+ const me=t.seats.findIndex(x=>x?.d===dev),step=t.seq===seq+1&&me===seat&&t.G;T=t;seq=t.seq;
+ if(!step)return arrive();go(()=>remote(t))}
+// 자리와 판 상태에 맞는 화면으로 바로 감
+function arrive(){
+ seat=T.seats.findIndex(x=>x?.d===dev);
+ if($('#over').open)$('#over').close();
+ if(seat<0||!T.G){duo=false;stop();$('#play').hidden=true;$('#lobby').hidden=false;return lobby()}
+ wipe();duo=true;$('#lobby').hidden=true;$('#home').hidden=true;$('#play').hidden=false;load();talk=T.ev?.a==='start'?FOE[G.foe].hi:'';phase='wait';go(next)}
+const load=()=>{G=side(T.G);G.foe=T.seats[1-seat].k};
+async function remote(t){
+ const e=t.ev||{},f=foe(),nn=josa(f.n,'이','가');
+ if(e.by===seat){load();return next()}
+ if(e.a==='start'){if($('#over').open)$('#over').close();els.forEach(x=>x.remove());els.clear();load();phase='wait';mood='idle';talk=f.hi;msg=G.turn?`새 판이에요. ${nn} 먼저 해요.`:'새 판이에요. 내가 먼저 해요.';render();beep(392,523);await wait(1300);return next()}
+ if(e.a==='judge'&&e.R&&['lie','tru','jok'].includes(e.R.kind)&&CARDS[e.R.id]){
+  const q=e.R,R=E.flipR({p:num(q.p)&1,id:num(q.id),kind:q.kind,doubt:!!q.doubt,who:q.who===null?null:num(q.who)&1,drew:num(q.drew),back:!!q.back});
+  talk=R.doubt?f.doubt:f.trust;mood='idle';msg=R.doubt?'의심받았어요!':'그냥 넘어갔어요.';render();await wait(900);load();return present(R)}
+ talk='';mood='idle';
+ if(e.a==='down'){await fly($('#ohand'),$('#down .slot'),card(null));beep(300,240);load();return next()}
+ const old=G;load();
+ if(e.a==='up'&&CARDS[e.id]){await fly($('#ohand'),$('#basec'),card(G.base.id));msg=`${nn} ${josa(nm(G.base.id),'을','를')} 냈어요.`;beep(440)}
+ else if(e.a==='swap'){msg=`${nn} ${num(e.n)}장을 교체했어요.`;beep(330,390)}
+ else{mood='sad';msg=num(e.n)?`${nn} 카드를 안 내고 1장 뽑았어요.`:`${nn} 그냥 넘겼어요.`;beep(260)}
+ render();await wait(1000);return next()}
+function lobby(note){
+ const on=(q,v)=>$(q).hidden=!v,ready=!note&&T,sit=ready&&seat<0&&T.seats.some(x=>!x),wait_=ready&&seat>=0,full=ready&&seat<0&&!sit;
+ $('#lmsg').textContent=note||(sit?(T.seats.some(x=>x)?`${josa(T.seats.find(x=>x).n,'이','가')} 기다리고 있어요. 앉으면 바로 시작해요.`:'이름과 캐릭터를 정하고 앉아 주세요.'):wait_?'자리에 앉았어요. 상대를 기다리고 있어요.':'두 자리가 다 찼어요. 휴대폰을 바꿨거나 다시 들어왔다면 내 이름을 눌러 이어서 하세요.');
+ on('#lform',sit);on('#seats',wait_);on('#lwait',wait_);on('#lfull',full);on('#clear',wait_||full);
+ if(sit){if(!$('#myname').value)$('#myname').value=store.get('name')||'';kinds()}
+ if(wait_)$('#seats').innerHTML=T.seats.map(x=>x?`<div>${face(x.k,'happy')}${x.n}</div>`:`<div class="none">${face('bear')}빈자리</div>`).join('');
+ if(full)$('#lfull').innerHTML=T.seats.map((x,i)=>`<button class="pill" data-seat="${i}">${x.n} 자리로 이어서 하기</button>`).join('')}
+const kinds=()=>$('#kinds').innerHTML=Object.keys(FOE).map(k=>`<button data-k="${k}" aria-label="${FOE[k].n}" aria-pressed="${k===kind}">${face(k,k===kind?'happy':'idle')}</button>`).join('');
+$('#kinds').onclick=e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;store.set('kind',kind);kinds()}};
+$('#duo').onclick=()=>{beep(520);openDuo()};
+$('#lback').onclick=()=>show(true);
+$('#sit').onclick=e=>{const n=tidy($('#myname').value);if(!n){$('#lmsg').textContent='이름을 적어 주세요.';return $('#myname').focus()}store.set('name',n);beep(392,523);
+ guard(e.currentTarget,async()=>{const t=await locked(t=>{if(t.seats.some(x=>x?.d===dev))return null;const i=t.seats.findIndex(x=>!x);if(i<0)return null;
+   const seats=t.seats.slice();seats[i]={d:dev,n,k:kind};t={...t,seats,G:null,ev:null};return seats[0]&&seats[1]?deal({...t,wins:[0,0]},Math.random()<.5?0:1,i):{...t,seq:t.seq+1}});
+  if(!t){const s=await ref.get();T=read(s.data());seq=T.seq}arrive()})};
+$('#lfull').onclick=e=>{const b=e.target.closest('button');if(b)guard(b,async()=>{const i=+b.dataset.seat;const t=await locked(t=>{if(!t.seats[i])return null;const seats=t.seats.slice();seats[i]={...seats[i],d:dev};return{...t,seats,seq:t.seq+1,ev:{a:'seat',by:i}}});if(t)arrive()})};
+$('#clear').onclick=e=>guard(e.currentTarget,async()=>{await locked(t=>({...BLANK,seq:t.seq+1}));arrive()});
+$('#copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(LINK);b.textContent='복사했어요'}catch{b.textContent=LINK;b.style.fontSize='14px'}};
+async function rematch(){
+ phase='wait';msg='새 판을 준비하고 있어요.';render();
+ go(async()=>{try{const w=G.winner,mine=await locked(t=>t.G&&t.G.winner===null?null:!t.seats[0]||!t.seats[1]?null:deal(t,w===2?+(Math.random()<.5):seat?w:1-w,seat));
+   if(!mine){const s=await ref.get();T=read(s.data());seq=T.seq;if(!T.G)return setTimeout(arrive)}}catch{msg='연결이 안 돼요. 잠시 뒤 다시 해 주세요.';render();return finish()}
+  if(late&&late.seq<=T.seq)late=null;els.forEach(x=>x.remove());els.clear();load();mood='idle';talk=foe().hi;msg=G.turn?`${josa(foe().n,'이','가')} 먼저 시작해요.`:'내가 먼저 시작해요.';render();beep(392,523);await wait(1300);return next()})}
+$('#over').addEventListener('cancel',e=>e.preventDefault());
+const sndUi=()=>{$('#snd').textContent=sound?'소리 켬':'소리 끔';$('#snd').setAttribute('aria-pressed',sound)};sndUi();
+$('#snd').onclick=()=>{sound=!sound;store.set('sound',sound);sndUi();beep(600)};
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),c=e.target.closest('[data-close]');if(o)$('#'+o.dataset.open).showModal();if(c)c.closest('dialog').close()});
+$('#bdisc').onclick=()=>{
+ const gone=new Set([...G.discard,...G.hands[0]]),left=f=>CARDS.filter((k,i)=>f(k)&&!gone.has(i)).length;
+ $('#grid').innerHTML=E.CO.flatMap(c=>[1,2,3,4,5].map(n=>{const l=left(k=>k.t==='n'&&k.c===c&&k.n===n);return`<div class="${l?'':'out'}" style="background:${HEX[c]};${c==='y'?'color:#2a0f18':''}">${n}<small>${l}장</small></div>`})).join('');
+ $('#spec').textContent=`조커 ${left(k=>k.t==='j')}장, 색 변경 ${left(k=>k.t==='w')}장이 아직 안 나왔어요. 지금까지 버린 카드는 ${G.discard.length}장이에요.`;$('#disc').showModal()};
+addEventListener('resize',()=>{bulbs();if(phase!=='home'&&G)drawHand()});
+const boot=d=>{if(d?.duo){boot({});return openDuo()}saved=d?.G?d:store.get('game');if(!(saved?.G?.hands&&FOE[saved.G.foe]))saved=null;d?.G?restore(d):show(true)};
+window.claude?.hot?.snapshot?.(()=>duo||phase==='lobby'?{duo:1}:phase==='home'?{}:saved||{});
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script></body></html>
